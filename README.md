@@ -51,6 +51,21 @@ The main script is set up to run batch experiments across all defined benchmark 
 
 Once the `.pkl` files are generated, the script automatically runs the statistical analysis module. It extracts the metrics and applies the **Friedman Test** followed by the **Nemenyi Post-hoc Test** to determine statistical significance. The statistical engine reads directly from the saved pickles and outputs the results to the console.
 
+## ♻️ Reproducibility
+
+Two defects were fixed after the thesis was written, so **this version does not
+reproduce the exact numbers reported in the thesis**. To rerun the original
+experiments, check out the commit tagged `thesis-results`.
+
+* **Weight mutation.** `_mutate_weights` used the already-mutated weights as the
+  base, which turned the intended per-iteration perturbation
+  (`w̃ = w + τ·N(0,1)`) into an unbounded random walk. Over a full run the
+  inertia weight drifted several units away from its configured value and
+  frequently became negative. It now always perturbs the configured base.
+* **Broken batch runner.** `run_experiments` passed a `clustering_method`
+  argument that no constructor accepts, so `python fer_cdeepso.py` raised
+  `TypeError` for every benchmark function.
+
 ## 📊 Metrics Evaluated
 
 * **Success Rate (SR):** Percentage of runs where all known global optima were successfully found within a specific tolerance.

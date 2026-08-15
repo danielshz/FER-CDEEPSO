@@ -632,6 +632,15 @@ class FER_CDEEPSO:
         self.p_com = p_com
         self.CR = CR
         self.tau_mut = tau_mut
+
+        # Base (unmutated) weights. The per-iteration mutation must always be
+        # applied to these, never to the previously mutated values, otherwise
+        # the weights perform an unbounded random walk instead of oscillating
+        # around the configured setting.
+        self.w0 = w
+        self.wA0 = wA
+        self.wC0 = wC
+
         self.w = w
         self.wA = wA
         self.wC = wC
@@ -665,8 +674,9 @@ class FER_CDEEPSO:
 
         self.convergence_history = [(self.evaluations_count, self.global_best_fitness, self.positions)]
 
-    def _mutate_weights(self, w):
-        self.w, self.wA, self.wC = w + self.tau_mut * np.random.randn(3)
+    def _mutate_weights(self):
+        base = np.array([self.w0, self.wA0, self.wC0])
+        self.w, self.wA, self.wC = base + self.tau_mut * np.random.randn(3)
 
     def _generate_communication_matrix(self):
         mask = (np.random.rand(self.D) <= self.p_com).astype(float)
@@ -1036,7 +1046,7 @@ class FER_CDEEPSO:
             C = self._generate_communication_matrix()
 
             # --- EQUATION OF MOTION ---
-            self._mutate_weights(np.array([self.w, self.wA, self.wC]))
+            self._mutate_weights()
 
             cog = self.wA * (X_st - self.positions)
             soc = self.wC * ((x_fer_neighbors_mutated - self.positions) * C)
@@ -1213,7 +1223,7 @@ class CDEEPSO_FER_DE(FER_CDEEPSO):
             x_gb_tilde = np.clip(x_gb_tilde, self.lower, self.upper)
 
             C = self._generate_communication_matrix()
-            self._mutate_weights(np.array([self.w, self.wA, self.wC]))
+            self._mutate_weights()
 
             cog = self.wA * (X_st - self.positions)
             soc = self.wC * ((x_gb_tilde - self.positions) * C)
@@ -1389,7 +1399,7 @@ class CDEEPSO_FER_PSO(FER_CDEEPSO):
             x_fer_neighbors = self.positions[idx_best_neighbors]
 
             C = self._generate_communication_matrix()
-            self._mutate_weights(np.array([self.w, self.wA, self.wC]))
+            self._mutate_weights()
 
             cog = self.wA * (X_st - self.positions)
             soc = self.wC * ((x_fer_neighbors - self.positions) * C)
@@ -1730,7 +1740,6 @@ def run_experiments(objective_fn,
             tau_mut=0.1,
             p_com=0.7,
             CR=0.53,
-            clustering_method=clustering_method,
             clustering_mode=clustering_mode,
             seed=(i+1)
         )

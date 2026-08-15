@@ -1,0 +1,5 @@
+__pycache__/
+*.py[cod]
+
+# experiment checkpoints written by fer_cdeepso.py
+*.pkl
